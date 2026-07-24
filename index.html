@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12161B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Controle $ v9">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Controle Financeiro</title>
+<style>
+  :root{
+    --bg:#12161B;
+    --bg-elev:#1B2129;
+    --bg-elev-2:#222A33;
+    --line-off:#333D48;
+    --text:#EDEFF2;
+    --text-dim:#8B95A1;
+    --gasto:#E5484D;
+    --gasto-dim:#3A2226;
+    --ganho:#14B8A6;
+    --ganho-dim:#1C3B37;
+    --dinheiro:#F2C94C;
+    --refeicao:#F2762E;
+    --alimentacao:#9B8CF2;
+    --credito:#5B8CF2;
+    --radius:16px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text); font-family:var(--sans);}
+  body{
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    min-height:100vh;
+  }
+  .wrap{ max-width:480px; margin:0 auto; }
+
+  header{ text-align:center; margin-bottom:20px; }
+  header h1{ font-size:20px; margin:0 0 2px; letter-spacing:0.02em; font-weight:700; }
+  header .sub{ color:var(--text-dim); font-size:13px; }
+
+  section.card{
+    background:var(--bg-elev); border:1px solid var(--line-off); border-radius:var(--radius);
+    padding:16px; margin-bottom:16px;
+  }
+  section.card h2{
+    font-size:13px; margin:0 0 12px; color:var(--text-dim); font-weight:700;
+    letter-spacing:.03em; text-transform:uppercase; display:flex; align-items:center; gap:6px;
+  }
+
+  /* Tabs */
+  .tabs{ display:flex; gap:6px; margin-bottom:16px; background:var(--bg-elev); border:1px solid var(--line-off); border-radius:12px; padding:4px; }
+  .tab-btn{ flex:1; border:0; background:transparent; color:var(--text-dim); padding:10px 0; border-radius:9px; font-size:11.5px; font-weight:700; }
+  .tab-btn.active{ background:var(--bg-elev-2); color:var(--text); }
+
+  /* Totais */
+  .totais-grid{ display:flex; flex-direction:column; gap:10px; }
+  .total-item-wrap{
+    background:var(--bg-elev-2); border:1px solid var(--line-off); border-radius:12px; overflow:hidden;
+  }
+  .total-item-wrap .total-item{ background:transparent; border:0; border-radius:0; }
+  .total-item-wrap.negativo .total-item .valor{ color:var(--gasto); }
+  .total-item{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--bg-elev-2); border:1px solid var(--line-off); border-radius:12px;
+    padding:14px 14px;
+  }
+  .total-item .rotulo{ display:flex; align-items:center; gap:10px; font-size:14.5px; }
+  .total-item .rotulo .icone{
+    width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:17px; flex:none;
+  }
+  .total-item .valor{ font-family:var(--mono); font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .total-item.negativo .valor{ color:var(--gasto); }
+
+  .mini-breakdown{
+    display:flex; flex-direction:column; border-top:1px solid var(--line-off);
+    background:var(--bg-elev); padding:2px 14px;
+  }
+  .mini-item{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:7px 0; font-size:12.5px; color:var(--text-dim);
+  }
+  .mini-item:not(:last-child){ border-bottom:1px dashed var(--line-off); }
+  .mini-item span:last-child{ font-family:var(--mono); font-weight:700; color:var(--text); }
+  .mini-item.negativo span:last-child{ color:var(--gasto); }
+
+  .icone.dinheiro{ background:#3A320F; }
+  .icone.refeicao{ background:#3A2711; }
+  .icone.alimentacao{ background:#241F3A; }
+  .icone.credito{ background:#1B2A44; }
+
+  /* Semanas */
+  .semana-resumo{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--bg-elev-2); border:1px solid var(--line-off); border-radius:12px;
+    padding:14px; margin-bottom:14px;
+  }
+  .semana-resumo .rotulo{ font-size:13px; color:var(--text-dim); }
+  .semana-resumo .valor{ font-family:var(--mono); font-size:18px; font-weight:700; }
+  .semanas-lista{ display:flex; flex-direction:column; gap:10px; }
+  .semana-card{
+    background:var(--bg-elev-2); border:1px solid var(--line-off); border-radius:12px; padding:13px 14px;
+  }
+  .semana-card.atual{ border-color:var(--ganho); }
+  .semana-card.passada{ opacity:0.5; }
+  .semana-card .semana-topo{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
+  }
+  .semana-card .semana-nome{ font-size:14px; font-weight:700; }
+  .semana-card .semana-nome .badge{
+    font-size:10px; font-weight:700; color:var(--ganho); border:1px solid var(--ganho);
+    border-radius:999px; padding:2px 7px; margin-left:6px; letter-spacing:.03em; text-transform:uppercase;
+  }
+  .semana-card .semana-nome .badge.passada{ color:var(--text-dim); border-color:var(--line-off); }
+  .semana-card .semana-datas{ font-family:var(--mono); font-size:11.5px; color:var(--text-dim); }
+  .semana-card .semana-linhas{ display:flex; flex-direction:column; gap:4px; }
+  .semana-card .semana-linha{
+    display:flex; justify-content:space-between; font-size:12.5px; color:var(--text-dim);
+  }
+  .semana-card .semana-linha span:last-child{ font-family:var(--mono); color:var(--text); font-weight:600; }
+  .semana-card .semana-linha.saldo span:last-child{ font-weight:700; color:var(--ganho); }
+  .semana-card .semana-linha.saldo.negativo span:last-child{ color:var(--gasto); }
+
+  /* Carrossel (semanas / gráficos) */
+  .carousel-card{ padding:16px 0 14px; }
+  .carousel-track{
+    display:flex; overflow-x:auto; scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch; scrollbar-width:none;
+  }
+  .carousel-track::-webkit-scrollbar{ display:none; }
+  .carousel-slide{
+    flex:0 0 100%; scroll-snap-align:start; padding:0 16px; box-sizing:border-box;
+  }
+  .carousel-dots{ display:flex; justify-content:center; gap:6px; margin-top:14px; }
+  .carousel-dots .dot{
+    width:6px; height:6px; border-radius:999px; background:var(--line-off);
+    transition:background .2s ease, width .2s ease;
+  }
+  .carousel-dots .dot.active{ background:var(--ganho); width:16px; }
+
+  /* Gráficos */
+  .grafico-topo{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px; }
+  .grafico-topo h2{ margin:0; }
+  .grafico-pcts{ display:flex; gap:6px; flex:none; }
+  .pct-chip{
+    font-family:var(--mono); font-size:10.5px; font-weight:700; color:var(--ganho);
+    background:var(--ganho-dim); border:1px solid var(--ganho); border-radius:999px; padding:3px 8px;
+    white-space:nowrap;
+  }
+  .pct-chip.gasto{ color:var(--gasto); background:var(--gasto-dim); border-color:var(--gasto); }
+  .grafico-svg{ height:auto; display:block; }
+  .grafico-scroll{
+    overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:8px;
+  }
+  .grafico-scroll::-webkit-scrollbar{ height:4px; }
+  .grafico-legenda{
+    display:flex; justify-content:space-between; margin-top:6px; font-size:10.5px; color:var(--text-dim);
+  }
+  .grafico-modo-toggle{ display:flex; gap:6px; margin-bottom:10px; }
+  .grafico-modo-btn{
+    flex:1; border:1.5px solid var(--line-off); background:var(--bg-elev-2); color:var(--text-dim);
+    border-radius:8px; padding:7px 6px; font-size:11px; font-weight:700;
+  }
+  .grafico-modo-btn.ativo{ border-color:var(--ganho); background:var(--ganho-dim); color:var(--text); }
+
+  .toggle{
+    position:relative; display:flex; background:var(--bg-elev-2);
+    border-radius:999px; padding:4px; margin-bottom:16px; border:1px solid var(--line-off);
+  }
+  .toggle .thumb{
+    position:absolute; top:4px; bottom:4px; width:calc(50% - 4px);
+    border-radius:999px; transition:transform .25s ease, background .25s ease;
+    background:var(--gasto);
+  }
+  .toggle.ganho .thumb{ transform:translateX(100%); background:var(--ganho); }
+  .toggle button{
+    position:relative; z-index:1; flex:1; border:0; background:transparent;
+    padding:12px 0; font-size:15px; font-weight:700; color:var(--text-dim);
+    border-radius:999px; transition:color .2s ease;
+  }
+  .toggle button.active{ color:#0B0D10; }
+
+  .campo{ margin-bottom:12px; }
+  .campo label{
+    display:block; font-size:12px; color:var(--text-dim); margin-bottom:6px;
+    font-weight:600; letter-spacing:.01em;
+  }
+  .campo input, .campo select{
+    width:100%; padding:12px 12px; font-size:16px; font-family:var(--sans);
+    border:1px solid var(--line-off); border-radius:10px;
+    background:var(--bg-elev-2); color:var(--text);
+  }
+  .campo input:focus, .campo select:focus{ outline:2px solid var(--ganho); outline-offset:1px; }
+
+  .conta-toggle{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .conta-opcao{
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    padding:12px 4px; border-radius:12px; border:1.5px solid var(--line-off);
+    background:var(--bg-elev-2); color:var(--text-dim);
+  }
+  .conta-opcao .conta-emoji{ font-size:22px; line-height:1; }
+  .conta-opcao .conta-label{ font-size:11px; font-weight:700; }
+  .conta-opcao.selecionada{
+    border-color:var(--ganho); background:var(--ganho-dim); color:var(--text);
+  }
+
+  .btn-registrar{
+    width:100%; padding:14px; margin-top:4px; border:0; border-radius:12px;
+    font-weight:700; font-size:14px; letter-spacing:.02em;
+    background:var(--ganho); color:#0B0D10;
+  }
+  .btn-registrar.modo-gasto{ background:var(--gasto); color:#fff; }
+
+  /* Lançamentos */
+  .lancamento{
+    display:flex; align-items:center; gap:10px; padding:11px 4px;
+    border-bottom:1px solid var(--line-off);
+  }
+  .lancamento:last-child{ border-bottom:none; }
+  .lancamento .emoji-conta{
+    width:38px; height:38px; border-radius:10px; background:var(--bg-elev-2);
+    display:flex; align-items:center; justify-content:center; font-size:17px; flex:none;
+  }
+  .lancamento .info{ flex:1; min-width:0; }
+  .lancamento .desc{ font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lancamento .meta{ font-family:var(--mono); font-size:11.5px; color:var(--text-dim); margin-top:2px; }
+  .lancamento .valor{
+    font-family:var(--mono); font-size:14.5px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums;
+  }
+  .lancamento .valor.ganho{ color:var(--ganho); }
+  .lancamento .valor.gasto{ color:var(--gasto); }
+  .lancamento .del{
+    background:none; border:0; color:var(--text-dim); font-size:18px; padding:2px 4px; flex:none;
+  }
+  .vazio{ text-align:center; color:var(--text-dim); font-size:13px; padding:16px 8px; }
+
+  .lancamento.pendente{ opacity:0.6; border-bottom-style:dashed; }
+  .badge-espera{
+    display:inline-block; font-size:9.5px; font-weight:700; color:var(--dinheiro);
+    border:1px solid var(--dinheiro); border-radius:999px; padding:1px 6px; margin-left:6px;
+    letter-spacing:.02em; vertical-align:middle;
+  }
+  .acoes-lancamento{ display:flex; align-items:center; gap:2px; flex:none; }
+  .acoes-lancamento button{
+    background:none; border:0; color:var(--text-dim); font-size:14px; padding:4px 5px; border-radius:6px;
+  }
+  .acoes-lancamento button.del{ font-size:16px; }
+  .acoes-lancamento button:active{ background:var(--bg-elev-2); }
+
+  .lancamento-edicao{
+    background:var(--bg-elev-2); border:1px solid var(--ganho); border-radius:12px;
+    padding:14px; margin-bottom:8px;
+  }
+  .lancamento-edicao .campo{ margin-bottom:10px; }
+  .lancamento-edicao .campo label{ font-size:11px; color:var(--text-dim); margin-bottom:4px; }
+  .lancamento-edicao select{
+    width:100%; padding:10px; font-size:14px; border:1px solid var(--line-off); border-radius:8px;
+    background:var(--bg-elev); color:var(--text);
+  }
+  .acoes-edicao{ display:flex; gap:8px; margin-top:4px; }
+  .acoes-edicao button{
+    flex:1; padding:10px; border-radius:8px; font-size:12.5px; font-weight:700; border:0;
+  }
+  .acoes-edicao .salvar-edicao{ background:var(--ganho); color:#0B0D10; }
+  .acoes-edicao .cancelar-edicao{ background:var(--bg-elev); color:var(--text-dim); border:1px solid var(--line-off); }
+
+  .filtro-toggle{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+  .filtro-opcao{
+    border:1.5px solid var(--line-off); background:var(--bg-elev-2); color:var(--text-dim);
+    border-radius:999px; padding:7px 12px; font-size:12px; font-weight:700; white-space:nowrap;
+  }
+  .filtro-opcao.ativa{ border-color:var(--ganho); background:var(--ganho-dim); color:var(--text); }
+
+  .campo textarea{
+    width:100%; padding:10px 12px; font-size:13px; font-family:var(--mono);
+    border:1px solid var(--line-off); border-radius:10px;
+    background:var(--bg-elev-2); color:var(--text); resize:vertical; min-height:100px;
+  }
+  .campo input[type="file"]{
+    width:100%; padding:10px; font-size:12.5px; font-family:var(--sans);
+    border:1px dashed var(--line-off); border-radius:10px;
+    background:var(--bg-elev-2); color:var(--text-dim);
+  }
+
+  /* Exportar */
+  .exportrow{ display:flex; gap:8px; }
+  .exportrow textarea{
+    flex:1; resize:none; background:var(--bg-elev-2); border:1px solid var(--line-off);
+    color:var(--text); font-family:var(--mono); font-size:12.5px; border-radius:10px;
+    padding:10px; height:110px;
+  }
+  .copybtn{
+    flex:none; border:0; border-radius:10px; padding:0 16px; font-weight:700; font-size:13px;
+    background:var(--ganho); color:#0B0D10;
+  }
+  .copybtn.alt{ background:var(--bg-elev-2); color:var(--text); border:1px solid var(--line-off); }
+  .hint{ font-size:12px; color:var(--text-dim); margin-top:8px; }
+  .acoes-export{ display:flex; gap:8px; margin-top:10px; }
+  .acoes-export button{ flex:1; }
+
+  /* Ajustar saldos */
+  .contas-ajuste{ display:flex; flex-direction:column; gap:10px; }
+  .conta-ajuste-item{
+    display:flex; align-items:center; gap:10px;
+    background:var(--bg-elev-2); border:1px solid var(--line-off); border-radius:12px; padding:10px 12px;
+  }
+  .conta-ajuste-item .emoji-conta{
+    width:34px; height:34px; border-radius:9px; background:var(--bg-elev); font-size:15px;
+    display:flex; align-items:center; justify-content:center; flex:none;
+  }
+  .conta-ajuste-item .nome{ font-size:13.5px; flex:none; width:78px; }
+  .conta-ajuste-item .atual{
+    font-family:var(--mono); font-size:12.5px; color:var(--text-dim); flex:1; text-align:right; padding-right:4px;
+  }
+  .conta-ajuste-item input{
+    width:88px; padding:8px 8px; font-family:var(--mono); font-size:13px;
+    border:1px solid var(--line-off); border-radius:8px; background:var(--bg-elev); color:var(--text); flex:none;
+  }
+  .conta-ajuste-item button{
+    flex:none; border:0; border-radius:8px; padding:8px 10px; font-size:12px; font-weight:700;
+    background:var(--ganho); color:#0B0D10;
+  }
+
+  .acoes-rodape{ display:flex; gap:8px; }
+  .acoes-rodape button{
+    flex:1; padding:12px 8px; border-radius:10px; font-size:12.5px; font-weight:700;
+    background:var(--bg-elev-2); color:var(--text-dim); border:1px solid var(--line-off);
+  }
+  .acoes-rodape button.perigo{ color:var(--gasto); border-color:#4A2426; }
+
+  .toast{
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px);
+    background:var(--bg-elev-2); border:1px solid var(--line-off); color:var(--text);
+    padding:10px 16px; border-radius:999px; font-size:13px; opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease; z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>💰 Controle Financeiro</h1>
+    <div class="sub">Gastos, ganhos e saldos por conta</div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="inicio">🏠 Início</button>
+    <button class="tab-btn" data-tab="semanas">📅 Semanas</button>
+    <button class="tab-btn" data-tab="graficos">📈 Gráficos</button>
+    <button class="tab-btn" data-tab="excel">↔️ Excel</button>
+  </div>
+
+  <div id="view-inicio">
+
+  <section class="card">
+    <h2>📊 Totais</h2>
+    <div class="totais-grid">
+      <div class="total-item-wrap" id="totalDinheiroItem">
+        <div class="total-item">
+          <div class="rotulo"><span class="icone dinheiro">💵</span> Total Dinheiro</div>
+          <div class="valor" id="totalDinheiro">R$ 0,00</div>
+        </div>
+        <div class="mini-breakdown">
+          <div class="mini-item" id="miniDebitoItem"><span>🧡 Débito</span><span id="miniDebito">R$ 0,00</span></div>
+          <div class="mini-item" id="miniNubankItem"><span>💜 Nubank</span><span id="miniNubank">R$ 0,00</span></div>
+        </div>
+      </div>
+      <div class="total-item" id="totalCreditoItem">
+        <div class="rotulo"><span class="icone credito">💳</span> Total Cartão de Crédito</div>
+        <div class="valor" id="totalCredito">R$ 0,00</div>
+      </div>
+      <div class="total-item" id="totalRefeicaoItem">
+        <div class="rotulo"><span class="icone refeicao">🌭</span> Total Refeição</div>
+        <div class="valor" id="totalRefeicao">R$ 0,00</div>
+      </div>
+      <div class="total-item" id="totalAlimentacaoItem">
+        <div class="rotulo"><span class="icone alimentacao">🛒</span> Total Alimentação</div>
+        <div class="valor" id="totalAlimentacao">R$ 0,00</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>✏️ Novo registro</h2>
+    <div class="toggle" id="toggle">
+      <div class="thumb"></div>
+      <button id="btnGasto" class="active">💸 Gasto</button>
+      <button id="btnGanho">📈 Ganho</button>
+    </div>
+
+    <form id="formLancamento">
+      <div class="campo">
+        <label for="valor">Valor (R$)</label>
+        <input type="number" id="valor" inputmode="decimal" step="0.01" min="0" placeholder="0,00" required>
+      </div>
+      <div class="campo">
+        <label for="data">Data</label>
+        <input type="date" id="data" required>
+      </div>
+      <div class="campo">
+        <label for="descricao">Descrição</label>
+        <input type="text" id="descricao" placeholder="Ex: Mercado, Uber, Salário..." required>
+      </div>
+      <div class="campo">
+        <label>Conta</label>
+        <div class="conta-toggle" id="contaToggle">
+          <button type="button" class="conta-opcao" data-conta="Débito"><span class="conta-emoji">🧡</span><span class="conta-label">Débito</span></button>
+          <button type="button" class="conta-opcao" data-conta="Nubank"><span class="conta-emoji">💜</span><span class="conta-label">Nubank</span></button>
+          <button type="button" class="conta-opcao" data-conta="Crédito"><span class="conta-emoji">💳</span><span class="conta-label">Crédito</span></button>
+          <button type="button" class="conta-opcao" data-conta="Refeição"><span class="conta-emoji">🌭</span><span class="conta-label">Refeição</span></button>
+          <button type="button" class="conta-opcao" data-conta="Alimentação"><span class="conta-emoji">🛒</span><span class="conta-label">Alimentação</span></button>
+        </div>
+      </div>
+      <button type="submit" class="btn-registrar modo-gasto" id="btnRegistrar">Registrar gasto</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>🧾 Lançamentos</h2>
+    <div class="filtro-toggle" id="filtroConta">
+      <button type="button" class="filtro-opcao ativa" data-conta="todos">Todos</button>
+      <button type="button" class="filtro-opcao" data-conta="Débito">🧡 Débito</button>
+      <button type="button" class="filtro-opcao" data-conta="Nubank">💜 Nubank</button>
+      <button type="button" class="filtro-opcao" data-conta="Crédito">💳 Crédito</button>
+      <button type="button" class="filtro-opcao" data-conta="Refeição">🌭 Refeição</button>
+      <button type="button" class="filtro-opcao" data-conta="Alimentação">🛒 Alimentação</button>
+    </div>
+    <div id="listaLancamentos"></div>
+  </section>
+
+  </div>
+
+  <div id="view-semanas" style="display:none;">
+    <section class="card carousel-card">
+      <div class="carousel-track" id="semanasTrack">
+        <div class="carousel-slide">
+          <h2>💵 Dinheiro por semana</h2>
+          <div class="semana-resumo" id="semanaResumoDinheiro"></div>
+          <div class="semanas-lista" id="semanasListaDinheiro"></div>
+        </div>
+
+        <div class="carousel-slide">
+          <h2>🌭 Refeição por semana</h2>
+          <div class="semana-resumo" id="semanaResumoRefeicao"></div>
+          <div class="semanas-lista" id="semanasListaRefeicao"></div>
+        </div>
+
+        <div class="carousel-slide">
+          <h2>🛒 Alimentação por semana</h2>
+          <div class="semana-resumo" id="semanaResumoAlimentacao"></div>
+          <div class="semanas-lista" id="semanasListaAlimentacao"></div>
+        </div>
+      </div>
+      <div class="carousel-dots" id="semanasDots">
+        <span class="dot active" data-idx="0"></span>
+        <span class="dot" data-idx="1"></span>
+        <span class="dot" data-idx="2"></span>
+      </div>
+    </section>
+  </div>
+
+  <div id="view-graficos" style="display:none;">
+    <section class="card">
+      <div class="grafico-topo">
+        <h2>💵 Dinheiro</h2>
+        <div class="grafico-pcts">
+          <span class="pct-chip" id="pctMesDinheiro">Mês —</span>
+          <span class="pct-chip gasto" id="pctGastoDinheiro">Gasto —</span>
+        </div>
+      </div>
+      <div class="grafico-modo-toggle" data-cat="dinheiro">
+        <button type="button" class="grafico-modo-btn ativo" data-modo="geral">📐 Visão geral</button>
+        <button type="button" class="grafico-modo-btn" data-modo="detalhada">🔎 Detalhada</button>
+      </div>
+      <div id="graficoDinheiro" class="grafico-scroll"></div>
+    </section>
+
+    <section class="card">
+      <div class="grafico-topo">
+        <h2>🌭 Refeição</h2>
+        <div class="grafico-pcts">
+          <span class="pct-chip" id="pctMesRefeicao">Mês —</span>
+          <span class="pct-chip gasto" id="pctGastoRefeicao">Gasto —</span>
+        </div>
+      </div>
+      <div class="grafico-modo-toggle" data-cat="refeicao">
+        <button type="button" class="grafico-modo-btn ativo" data-modo="geral">📐 Visão geral</button>
+        <button type="button" class="grafico-modo-btn" data-modo="detalhada">🔎 Detalhada</button>
+      </div>
+      <div id="graficoRefeicao" class="grafico-scroll"></div>
+    </section>
+
+    <section class="card">
+      <div class="grafico-topo">
+        <h2>🛒 Alimentação</h2>
+        <div class="grafico-pcts">
+          <span class="pct-chip" id="pctMesAlimentacao">Mês —</span>
+          <span class="pct-chip gasto" id="pctGastoAlimentacao">Gasto —</span>
+        </div>
+      </div>
+      <div class="grafico-modo-toggle" data-cat="alimentacao">
+        <button type="button" class="grafico-modo-btn ativo" data-modo="geral">📐 Visão geral</button>
+        <button type="button" class="grafico-modo-btn" data-modo="detalhada">🔎 Detalhada</button>
+      </div>
+      <div id="graficoAlimentacao" class="grafico-scroll"></div>
+    </section>
+  </div>
+
+  <div id="view-excel" style="display:none;">
+    <section class="card">
+      <h2>📋 Exportar para o Excel</h2>
+      <div class="exportrow">
+        <textarea id="textoExport" readonly></textarea>
+      </div>
+      <div class="acoes-export">
+        <button class="copybtn" id="btnCopiar">Copiar texto</button>
+        <button class="copybtn alt" id="btnExportarCSV">Baixar CSV</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>📥 Importar da planilha</h2>
+      <div class="hint" style="margin-top:0; margin-bottom:10px;">
+        Cole abaixo o texto copiado da planilha (colunas Valor, Data, Descrição, Conta) ou escolha um arquivo .csv. Datas podem ser <code>dd/mm</code> (assume o ano atual) ou <code>dd/mm/aaaa</code>. Valor positivo é lido como gasto e negativo como ganho — mesmo padrão da exportação.
+      </div>
+      <div class="campo">
+        <textarea id="textoImportar" rows="6" placeholder="Cole aqui as linhas: Valor  Data  Descrição  Conta"></textarea>
+      </div>
+      <div class="campo">
+        <label for="arquivoImportar">Ou selecione um arquivo CSV</label>
+        <input type="file" id="arquivoImportar" accept=".csv,.txt">
+      </div>
+      <button type="button" class="btn-registrar" id="btnImportar">Importar lançamentos</button>
+      <div class="hint" id="resultadoImportar"></div>
+    </section>
+
+    <section class="card">
+      <h2>⚙️ Ajustar saldo das contas</h2>
+      <div class="contas-ajuste" id="contasAjuste"></div>
+      <div class="acoes-rodape" style="margin-top:14px;">
+        <button class="perigo" id="btnLimpar">Limpar tudo</button>
+      </div>
+    </section>
+  </div>
+
+  </div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const CONTAS = [
+    { nome:"Débito", emoji:"🧡" },
+    { nome:"Nubank", emoji:"💜" },
+    { nome:"Crédito", emoji:"💳" },
+    { nome:"Refeição", emoji:"🌭" },
+    { nome:"Alimentação", emoji:"🛒" },
+  ];
+  const STORAGE_KEY = "controle_financeiro_v2";
+
+  let state = carregar();
+
+  function carregar(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        CONTAS.forEach(c => { if(!(c.nome in parsed.saldos)) parsed.saldos[c.nome] = 0; });
+        return parsed;
+      }
+    }catch(e){}
+    const saldos = {};
+    CONTAS.forEach(c => saldos[c.nome] = 0);
+    return { saldos, lancamentos: [] };
+  }
+
+  function salvar(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  function formatarMoeda(v){
+    const sinal = v < 0 ? "-" : "";
+    return sinal + "R$ " + Math.abs(v).toFixed(2).replace(".", ",");
+  }
+
+  function formatarDataExibicao(iso){
+    const [y,m,d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  function emojiConta(nome){
+    const c = CONTAS.find(x => x.nome === nome);
+    return c ? c.emoji : "💰";
+  }
+
+  function mostrarToast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(()=> t.classList.remove("show"), 1700);
+  }
+
+  // Aplica (sinal=+1) ou reverte (sinal=-1) o efeito de um lançamento no saldo da conta.
+  // Contas normais: ganho soma, gasto subtrai. Crédito funciona ao contrário: gasto soma (fatura sobe), ganho subtrai (pagamento).
+  function aplicarEfeitoSaldo(l, sinal){
+    const direcao = (l.conta === "Crédito")
+      ? (l.tipo === "ganho" ? -1 : 1)
+      : (l.tipo === "ganho" ? 1 : -1);
+    state.saldos[l.conta] = (state.saldos[l.conta]||0) + sinal * direcao * l.valor;
+  }
+
+  function renderTotais(){
+    const debito = state.saldos["Débito"]||0;
+    const nubank = state.saldos["Nubank"]||0;
+    const dinheiro = debito + nubank;
+    const credito = state.saldos["Crédito"]||0;
+    const refeicao = state.saldos["Refeição"]||0;
+    const alimentacao = state.saldos["Alimentação"]||0;
+
+    document.getElementById("totalDinheiro").textContent = formatarMoeda(dinheiro);
+    document.getElementById("totalCredito").textContent = formatarMoeda(credito);
+    document.getElementById("totalRefeicao").textContent = formatarMoeda(refeicao);
+    document.getElementById("totalAlimentacao").textContent = formatarMoeda(alimentacao);
+    document.getElementById("miniDebito").textContent = formatarMoeda(debito);
+    document.getElementById("miniNubank").textContent = formatarMoeda(nubank);
+
+    document.getElementById("totalDinheiroItem").classList.toggle("negativo", dinheiro < 0);
+    document.getElementById("totalCreditoItem").classList.toggle("negativo", credito > 0);
+    document.getElementById("totalRefeicaoItem").classList.toggle("negativo", refeicao < 0);
+    document.getElementById("totalAlimentacaoItem").classList.toggle("negativo", alimentacao < 0);
+    document.getElementById("miniDebitoItem").classList.toggle("negativo", debito < 0);
+    document.getElementById("miniNubankItem").classList.toggle("negativo", nubank < 0);
+  }
+
+  function renderContasAjuste(){
+    const wrap = document.getElementById("contasAjuste");
+    wrap.innerHTML = "";
+    CONTAS.forEach(c => {
+      const valor = state.saldos[c.nome] || 0;
+      const item = document.createElement("div");
+      item.className = "conta-ajuste-item";
+      item.innerHTML = `
+        <span class="emoji-conta">${c.emoji}</span>
+        <span class="nome">${c.nome}</span>
+        <span class="atual">${formatarMoeda(valor)}</span>
+        <input type="number" step="0.01" placeholder="novo" data-conta="${c.nome}">
+        <button type="button" data-conta-btn="${c.nome}">Fixar</button>
+      `;
+      wrap.appendChild(item);
+    });
+
+    wrap.querySelectorAll("button[data-conta-btn]").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const nome = btn.getAttribute("data-conta-btn");
+        const input = wrap.querySelector(`input[data-conta="${nome}"]`);
+        const novo = parseFloat(input.value);
+        if(isNaN(novo)) return;
+        state.saldos[nome] = novo;
+        salvar();
+        renderTotais();
+        renderContasAjuste();
+        mostrarToast(`Saldo de ${nome} ajustado`);
+      });
+    });
+  }
+
+  let filtroContaAtual = "todos";
+  let idEmEdicao = null;
+
+  function renderLancamentos(){
+    const lista = document.getElementById("listaLancamentos");
+    lista.innerHTML = "";
+
+    let itens = state.lancamentos;
+    if(filtroContaAtual !== "todos"){
+      itens = itens.filter(l => l.conta === filtroContaAtual);
+    }
+
+    if(itens.length === 0){
+      lista.innerHTML = `<div class="vazio">Nenhum lançamento${filtroContaAtual !== "todos" ? " nessa conta" : ""}.</div>`;
+      return;
+    }
+
+    const ordenados = [...itens].sort((a,b)=> b.data.localeCompare(a.data) || b.id - a.id);
+
+    ordenados.forEach(l => {
+      const el = document.createElement("div");
+
+      if(l.id === idEmEdicao){
+        el.className = "lancamento-edicao";
+        el.innerHTML = `
+          <div class="campo">
+            <label>Valor (R$)</label>
+            <input type="number" step="0.01" min="0" id="edit-valor-${l.id}" value="${l.valor}">
+          </div>
+          <div class="campo">
+            <label>Data</label>
+            <input type="date" id="edit-data-${l.id}" value="${l.data}">
+          </div>
+          <div class="campo">
+            <label>Descrição</label>
+            <input type="text" id="edit-descricao-${l.id}" value="${l.descricao.replace(/"/g,'&quot;')}">
+          </div>
+          <div class="campo">
+            <label>Conta</label>
+            <select id="edit-conta-${l.id}">
+              ${CONTAS.map(c=> `<option value="${c.nome}" ${c.nome===l.conta?"selected":""}>${c.emoji} ${c.nome}</option>`).join("")}
+            </select>
+          </div>
+          <div class="campo">
+            <label>Tipo</label>
+            <select id="edit-tipo-${l.id}">
+              <option value="gasto" ${l.tipo==="gasto"?"selected":""}>💸 Gasto</option>
+              <option value="ganho" ${l.tipo==="ganho"?"selected":""}>📈 Ganho</option>
+            </select>
+          </div>
+          <div class="acoes-edicao">
+            <button type="button" class="salvar-edicao" data-id="${l.id}">Salvar</button>
+            <button type="button" class="cancelar-edicao" data-id="${l.id}">Cancelar</button>
+          </div>
+        `;
+        lista.appendChild(el);
+        return;
+      }
+
+      el.className = "lancamento" + (l.emEspera ? " pendente" : "");
+      const classeValor = l.tipo === "ganho" ? "ganho" : "gasto";
+      const prefixo = l.tipo === "ganho" ? "+" : "-";
+      el.innerHTML = `
+        <span class="emoji-conta">${emojiConta(l.conta)}</span>
+        <div class="info">
+          <div class="desc">${l.descricao}${l.emEspera ? '<span class="badge-espera">⏳ Em espera</span>' : ""}</div>
+          <div class="meta">${l.conta} · ${formatarDataExibicao(l.data)}</div>
+        </div>
+        <div class="valor ${classeValor}">${prefixo} ${formatarMoeda(l.valor)}</div>
+        <div class="acoes-lancamento">
+          <button class="hold" data-id="${l.id}" title="Marcar como em espera">⏳</button>
+          <button class="editar" data-id="${l.id}" title="Alterar">✏️</button>
+          <button class="del" data-id="${l.id}" title="Excluir">✕</button>
+        </div>
+      `;
+      lista.appendChild(el);
+    });
+
+    lista.querySelectorAll("button.del").forEach(btn=>{
+      btn.addEventListener("click", ()=> excluirLancamento(Number(btn.getAttribute("data-id"))));
+    });
+    lista.querySelectorAll("button.hold").forEach(btn=>{
+      btn.addEventListener("click", ()=> alternarEmEspera(Number(btn.getAttribute("data-id"))));
+    });
+    lista.querySelectorAll("button.editar").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        idEmEdicao = Number(btn.getAttribute("data-id"));
+        renderLancamentos();
+      });
+    });
+    lista.querySelectorAll("button.cancelar-edicao").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        idEmEdicao = null;
+        renderLancamentos();
+      });
+    });
+    lista.querySelectorAll("button.salvar-edicao").forEach(btn=>{
+      btn.addEventListener("click", ()=> salvarEdicaoLancamento(Number(btn.getAttribute("data-id"))));
+    });
+  }
+
+  const filtroContaWrap = document.getElementById("filtroConta");
+  filtroContaWrap.querySelectorAll(".filtro-opcao").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      filtroContaWrap.querySelectorAll(".filtro-opcao").forEach(b=> b.classList.remove("ativa"));
+      btn.classList.add("ativa");
+      filtroContaAtual = btn.getAttribute("data-conta");
+      renderLancamentos();
+    });
+  });
+
+  // "Em espera" é só um marcador visual — não altera saldo, soma ou gráfico
+  function alternarEmEspera(id){
+    const l = state.lancamentos.find(x => x.id === id);
+    if(!l) return;
+    l.emEspera = !l.emEspera;
+    salvar();
+    renderLancamentos();
+  }
+
+  function salvarEdicaoLancamento(id){
+    const idx = state.lancamentos.findIndex(l => l.id === id);
+    if(idx === -1) return;
+    const antigo = state.lancamentos[idx];
+
+    const valor = parseFloat(document.getElementById(`edit-valor-${id}`).value);
+    const data = document.getElementById(`edit-data-${id}`).value;
+    const descricao = document.getElementById(`edit-descricao-${id}`).value.trim();
+    const conta = document.getElementById(`edit-conta-${id}`).value;
+    const tipo = document.getElementById(`edit-tipo-${id}`).value;
+
+    if(isNaN(valor) || valor <= 0 || !data || !descricao){
+      mostrarToast("Confira os campos antes de salvar");
+      return;
+    }
+
+    // Reverte o efeito do lançamento antigo e aplica o do novo
+    aplicarEfeitoSaldo(antigo, -1);
+    const atualizado = { ...antigo, valor: Math.abs(valor), data, descricao, conta, tipo };
+    aplicarEfeitoSaldo(atualizado, 1);
+
+    state.lancamentos[idx] = atualizado;
+    idEmEdicao = null;
+    salvar();
+    renderTudo();
+    mostrarToast("Lançamento atualizado");
+  }
+
+  function excluirLancamento(id){
+    const idx = state.lancamentos.findIndex(l => l.id === id);
+    if(idx === -1) return;
+    const l = state.lancamentos[idx];
+    aplicarEfeitoSaldo(l, -1);
+    state.lancamentos.splice(idx,1);
+    salvar();
+    renderTudo();
+    mostrarToast("Lançamento excluído");
+  }
+
+  function atualizarExport(){
+    const ordenados = [...state.lancamentos].sort((a,b)=> a.data.localeCompare(b.data) || a.id - b.id);
+    const linhas = ordenados.map(l=>{
+      // Para a planilha mãe: gasto = positivo, ganho = negativo (sinal invertido em relação ao app)
+      const valorAssinado = (l.tipo === "ganho" ? -l.valor : l.valor).toFixed(2).replace(".", ",");
+      return [valorAssinado, formatarDataExibicao(l.data), l.descricao, l.conta].join("\t");
+    });
+    document.getElementById("textoExport").value = linhas.join("\n");
+  }
+
+  // ---- Importação (CSV ou texto colado, mesmo formato da exportação) ----
+  function parseLinhaImportacao(linhaBruta){
+    const linha = linhaBruta.replace(/^\uFEFF/, "").trim();
+    if(!linha) return null;
+
+    const campos = (linha.includes("\t") ? linha.split("\t") : linha.split(";")).map(c => c.trim());
+    if(campos.length < 4) return null;
+
+    let [valorStr, dataStr, descricao, contaStr] = campos;
+
+    if(valorStr.toLowerCase() === "valor") return null; // linha de cabeçalho
+
+    valorStr = valorStr.replace(/^r\$\s*/i, "").replace(/\./g, "").replace(",", ".");
+    const valorNum = parseFloat(valorStr);
+    if(isNaN(valorNum)) return null;
+
+    let dataISO = null;
+    if(/^\d{2}\/\d{2}\/\d{4}$/.test(dataStr)){
+      const [d,m,y] = dataStr.split("/");
+      dataISO = `${y}-${m}-${d}`;
+    } else if(/^\d{4}-\d{2}-\d{2}$/.test(dataStr)){
+      dataISO = dataStr;
+    } else if(/^\d{2}\/\d{2}$/.test(dataStr)){
+      // dd/mm sem ano: assume o ano corrente
+      const [d,m] = dataStr.split("/");
+      dataISO = `${new Date().getFullYear()}-${m}-${d}`;
+    }
+    if(!dataISO) return null;
+
+    if(!descricao || !contaStr) return null;
+
+    const contaEncontrada = CONTAS.find(c => c.nome.toLowerCase() === contaStr.toLowerCase());
+    if(!contaEncontrada) return null;
+
+    // Mesmo padrão da exportação: valor positivo = gasto, negativo = ganho
+    const tipo = valorNum < 0 ? "ganho" : "gasto";
+
+    return { valor: Math.abs(valorNum), data: dataISO, descricao, conta: contaEncontrada.nome, tipo };
+  }
+
+  function importarTexto(texto){
+    const linhas = texto.split(/\r?\n/);
+    let importados = 0, ignorados = 0;
+
+    linhas.forEach(linhaBruta => {
+      if(!linhaBruta.trim()) return;
+      const item = parseLinhaImportacao(linhaBruta);
+      if(!item){ ignorados++; return; }
+
+      const lancamento = {
+        id: Date.now() + Math.floor(Math.random()*100000),
+        valor: item.valor, data: item.data, descricao: item.descricao,
+        conta: item.conta, tipo: item.tipo, emEspera: false
+      };
+      state.lancamentos.push(lancamento);
+      aplicarEfeitoSaldo(lancamento, 1);
+      importados++;
+    });
+
+    if(importados > 0){ salvar(); renderTudo(); }
+    return { importados, ignorados };
+  }
+
+  document.getElementById("btnImportar").addEventListener("click", ()=>{
+    const campoTexto = document.getElementById("textoImportar");
+    const texto = campoTexto.value;
+    const resultadoEl = document.getElementById("resultadoImportar");
+    if(!texto.trim()){
+      mostrarToast("Nada para importar");
+      return;
+    }
+    const { importados, ignorados } = importarTexto(texto);
+    resultadoEl.textContent = importados === 0
+      ? "Nenhuma linha reconhecida — confira o formato (Valor, Data, Descrição, Conta)."
+      : `${importados} lançamento(s) importado(s)${ignorados > 0 ? `, ${ignorados} linha(s) ignorada(s)` : ""}.`;
+    mostrarToast(importados > 0 ? `${importados} importado(s)` : "Nada importado");
+    if(importados > 0) campoTexto.value = "";
+  });
+
+  document.getElementById("arquivoImportar").addEventListener("change", (e)=>{
+    const arquivo = e.target.files[0];
+    if(!arquivo) return;
+    const leitor = new FileReader();
+    leitor.onload = ()=>{
+      document.getElementById("textoImportar").value = String(leitor.result);
+      document.getElementById("resultadoImportar").textContent = "Arquivo carregado — confira e toque em Importar lançamentos.";
+    };
+    leitor.onerror = ()=> mostrarToast("Não foi possível ler o arquivo");
+    leitor.readAsText(arquivo, "UTF-8");
+  });
+
+  function renderTudo(){
+    renderTotais();
+    renderContasAjuste();
+    renderLancamentos();
+    atualizarExport();
+    renderSemanas();
+    renderGraficos();
+  }
+
+  // Tabs (Início / Semanas / Gráficos)
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const viewInicio = document.getElementById("view-inicio");
+  const viewSemanas = document.getElementById("view-semanas");
+  const viewGraficos = document.getElementById("view-graficos");
+  const viewExcel = document.getElementById("view-excel");
+  tabBtns.forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      tabBtns.forEach(b=> b.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.getAttribute("data-tab");
+      viewInicio.style.display = tab === "inicio" ? "" : "none";
+      viewSemanas.style.display = tab === "semanas" ? "" : "none";
+      viewGraficos.style.display = tab === "graficos" ? "" : "none";
+      viewExcel.style.display = tab === "excel" ? "" : "none";
+      if(tab === "semanas") renderSemanas();
+      if(tab === "graficos") renderGraficos();
+      if(tab === "excel") atualizarExport();
+    });
+  });
+
+  // Carrossel genérico: sincroniza os "dots" com o scroll horizontal e permite tocar neles
+  function ativarCarrossel(idTrack, idDots){
+    const track = document.getElementById(idTrack);
+    const dotsWrap = document.getElementById(idDots);
+    if(!track || !dotsWrap) return;
+    const dots = dotsWrap.querySelectorAll(".dot");
+
+    track.addEventListener("scroll", ()=>{
+      const largura = track.clientWidth || 1;
+      const idx = Math.round(track.scrollLeft / largura);
+      dots.forEach((d,i)=> d.classList.toggle("active", i === idx));
+    });
+
+    dots.forEach(dot=>{
+      dot.addEventListener("click", ()=>{
+        const idx = Number(dot.getAttribute("data-idx"));
+        track.scrollTo({ left: idx * track.clientWidth, behavior:"smooth" });
+      });
+    });
+  }
+  ativarCarrossel("semanasTrack", "semanasDots");
+
+  function infoMes(){
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = hoje.getMonth();
+    const diasNoMes = new Date(ano, mes + 1, 0).getDate();
+    const numSemanas = Math.ceil(diasNoMes / 7);
+    const diaHoje = hoje.getDate();
+    const semanaAtualIdx = Math.min(Math.floor((diaHoje - 1) / 7), numSemanas - 1);
+    return { ano, mes, diasNoMes, numSemanas, diaHoje, semanaAtualIdx };
+  }
+
+  function gastoContasNoIntervalo(contas, ano, mes, diaIni, diaFim){
+    return state.lancamentos
+      .filter(l => l.tipo === "gasto" && contas.includes(l.conta))
+      .filter(l => {
+        const [y,m,d] = l.data.split("-").map(Number);
+        return y === ano && (m - 1) === mes && d >= diaIni && d <= diaFim;
+      })
+      .reduce((soma, l) => soma + l.valor, 0);
+  }
+
+  function renderSemanasCategoria(idLista, idResumo, contas, saldoAtual, nomeExibicao){
+    const resumoEl = document.getElementById(idResumo);
+    const listaEl = document.getElementById(idLista);
+    if(!resumoEl || !listaEl) return;
+
+    const { ano, mes, diasNoMes, numSemanas, semanaAtualIdx } = infoMes();
+    const semanasRestantes = numSemanas - semanaAtualIdx;
+    const cota = semanasRestantes > 0 ? saldoAtual / semanasRestantes : 0;
+
+    resumoEl.innerHTML = `
+      <div class="rotulo">${nomeExibicao} dividido nas ${semanasRestantes} semana${semanasRestantes>1?"s":""} restantes</div>
+      <div class="valor">${formatarMoeda(cota)} / semana</div>
+    `;
+
+    listaEl.innerHTML = "";
+
+    for(let i = 0; i < numSemanas; i++){
+      const diaIni = i*7 + 1;
+      const diaFim = Math.min((i+1)*7, diasNoMes);
+      const passada = i < semanaAtualIdx;
+      const atual = i === semanaAtualIdx;
+
+      const gasto = gastoContasNoIntervalo(contas, ano, mes, diaIni, diaFim);
+      const cotaExibida = passada ? null : cota;
+      const restante = passada ? null : (cota - gasto);
+
+      const card = document.createElement("div");
+      card.className = "semana-card" + (atual ? " atual" : "") + (passada ? " passada" : "");
+      card.innerHTML = `
+        <div class="semana-topo">
+          <div class="semana-nome">Semana ${i+1}${atual ? '<span class="badge">Atual</span>' : ""}${passada ? '<span class="badge passada">Concluída</span>' : ""}</div>
+          <div class="semana-datas">${String(diaIni).padStart(2,"0")}–${String(diaFim).padStart(2,"0")}/${String(mes+1).padStart(2,"0")}</div>
+        </div>
+        <div class="semana-linhas">
+          <div class="semana-linha"><span>Cota da semana</span><span>${cotaExibida === null ? "—" : formatarMoeda(cotaExibida)}</span></div>
+          <div class="semana-linha"><span>Gasto</span><span>${gasto > 0 ? formatarMoeda(gasto) : "—"}</span></div>
+          <div class="semana-linha saldo${restante !== null && restante < 0 ? " negativo" : ""}"><span>Restante</span><span>${restante === null ? "—" : formatarMoeda(restante)}</span></div>
+        </div>
+      `;
+      listaEl.appendChild(card);
+    }
+  }
+
+  function renderSemanas(){
+    const dinheiro = (state.saldos["Débito"]||0) + (state.saldos["Nubank"]||0);
+    renderSemanasCategoria("semanasListaDinheiro", "semanaResumoDinheiro", ["Débito","Nubank"], dinheiro, "💵 Dinheiro");
+    renderSemanasCategoria("semanasListaRefeicao", "semanaResumoRefeicao", ["Refeição"], state.saldos["Refeição"]||0, "🌭 Refeição");
+    renderSemanasCategoria("semanasListaAlimentacao", "semanaResumoAlimentacao", ["Alimentação"], state.saldos["Alimentação"]||0, "🛒 Alimentação");
+  }
+
+  // Estado de visualização (geral = cabe na tela / detalhada = larga, com rolagem) por categoria
+  const modoGrafico = { dinheiro: "geral", refeicao: "geral", alimentacao: "geral" };
+
+  // Constrói o SVG do gráfico de gasto líquido acumulado x limite disponível, para uma categoria
+  function construirGraficoSVG(categoriaContas, saldoAtual, modo){
+    const { ano, mes, diasNoMes, diaHoje } = infoMes();
+
+    const gastoPorDia = {};
+    const ganhoPorDia = {};
+    state.lancamentos.forEach(l=>{
+      if(!categoriaContas.includes(l.conta)) return;
+      const [y,m,d] = l.data.split("-").map(Number);
+      if(y !== ano || (m-1) !== mes) return;
+      if(l.tipo === "gasto") gastoPorDia[d] = (gastoPorDia[d]||0) + l.valor;
+      else ganhoPorDia[d] = (ganhoPorDia[d]||0) + l.valor;
+    });
+
+    const diaMax = Math.min(diaHoje, diasNoMes);
+    let acumulado = 0;
+    let gastoTotalMes = 0, ganhoTotalMes = 0;
+    const pontos = [{ dia:1, valor:0 }];
+    for(let d = 1; d <= diaMax; d++){
+      const g = gastoPorDia[d]||0, r = ganhoPorDia[d]||0;
+      gastoTotalMes += g; ganhoTotalMes += r;
+      acumulado += g - r; // gasto sobe a linha, ganho (entrada na conta) abaixa a linha
+      pontos.push({ dia:d, valor:acumulado });
+    }
+    const netTotal = acumulado; // = gastoTotalMes - ganhoTotalMes
+
+    // Limite fixo = saldo do início do mês (não muda com gastos/ganhos que aconteceram depois)
+    const limite = saldoAtual - ganhoTotalMes + gastoTotalMes;
+
+    const pctMes = diasNoMes > 0 ? Math.round((diaHoje / diasNoMes) * 100) : 0;
+    const pctGasto = limite !== 0 ? Math.round((netTotal / limite) * 100) : 0;
+
+    const detalhada = modo === "detalhada";
+
+    // "Geral" cabe inteiro na tela (sem rolagem); "Detalhada" reserva mais pixels por dia, evitando
+    // que os rótulos de valor fiquem amontoados — fica dentro de um contêiner com rolagem horizontal.
+    const padL = 42, padR = 14, padT = 16, padB = 24;
+    const W = detalhada ? Math.max(320, padL + padR + (diasNoMes - 1) * 22) : 320;
+    const H = 178;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const valoresY = pontos.map(p => p.valor).concat([limite, 0]);
+    const minV = Math.min(...valoresY);
+    const maxV = Math.max(...valoresY);
+    const rangeV = (maxV - minV) || 1;
+    const yMin = minV - rangeV * 0.1;
+    const yMax = maxV + rangeV * 0.1;
+    const rangeFinal = (yMax - yMin) || 1;
+
+    const xScale = (dia)=> padL + ((dia - 1) / Math.max(diasNoMes - 1, 1)) * plotW;
+    const yScale = (valor)=> padT + plotH - ((valor - yMin) / rangeFinal) * plotH;
+
+    const caminho = pontos.map(p => `${xScale(p.dia).toFixed(1)},${yScale(p.valor).toFixed(1)}`).join(" L ");
+    const yLimite = yScale(limite);
+    const xHoje = xScale(diaHoje);
+    const yHoje = yScale(netTotal);
+
+    let grade = "";
+    if(yMin <= 0 && 0 <= yMax){
+      const y0 = yScale(0);
+      grade += `<line x1="${padL}" y1="${y0.toFixed(1)}" x2="${padL+plotW}" y2="${y0.toFixed(1)}" stroke="var(--line-off)" stroke-width="1" opacity="0.6"/>`;
+    }
+
+    // Marcações verticais e rótulos do dia, de 5 em 5, pra facilitar achar em que dia um gasto caiu
+    let ticksDia = "";
+    const diasMarcados = new Set();
+    for(let d = 5; d < diasNoMes; d += 5) diasMarcados.add(d);
+    diasMarcados.add(1);
+    diasMarcados.add(diasNoMes);
+    diasMarcados.forEach(d=>{
+      if(Math.abs(d - diaHoje) <= 1) return; // evita colidir com o rótulo "Hoje"
+      const x = xScale(d);
+      ticksDia += `
+        <line x1="${x.toFixed(1)}" y1="${padT+plotH}" x2="${x.toFixed(1)}" y2="${padT+plotH+3}" stroke="var(--text-dim)" stroke-width="1"/>
+        <text x="${x.toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="8" fill="var(--text-dim)">${d}</text>
+      `;
+    });
+
+    // marcador + rótulo do valor de cada dia com movimentação (só na visão detalhada, pra não poluir a geral)
+    const formatarCompacto = (v)=>{
+      const arred = Math.round(v * 100) / 100;
+      return Number.isInteger(arred) ? String(arred) : arred.toFixed(2).replace(".", ",");
+    };
+    let marcadores = "";
+    let indiceMarcador = 0;
+    const diasComMovimento = Array.from(new Set([...Object.keys(gastoPorDia), ...Object.keys(ganhoPorDia)].map(Number))).sort((a,b)=>a-b);
+    diasComMovimento.forEach(dia=>{
+      if(dia > diaMax) return;
+      const ponto = pontos.find(p => p.dia === dia);
+      if(!ponto) return;
+      const px = xScale(dia);
+      const py = yScale(ponto.valor);
+      const g = gastoPorDia[dia]||0, r = ganhoPorDia[dia]||0;
+      const cor = g >= r ? "var(--gasto)" : "var(--ganho)";
+
+      if(!detalhada){
+        marcadores += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.2" fill="${cor}" stroke="var(--bg-elev)" stroke-width="1"/>`;
+        return;
+      }
+
+      const preferAcima = indiceMarcador % 2 === 0;
+      indiceMarcador++;
+      const cabeAcima = (py - 15) > padT;
+      const cabeAbaixo = (py + 15) < (padT + plotH);
+      let ly;
+      if(preferAcima && cabeAcima) ly = py - 8;
+      else if(cabeAbaixo) ly = py + 14;
+      else ly = py - 8;
+
+      let rotulo = "";
+      if(g > 0) rotulo += `+${formatarCompacto(g)}`;
+      if(r > 0) rotulo += `${rotulo ? " " : ""}-${formatarCompacto(r)}`;
+
+      marcadores += `
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.4" fill="${cor}" stroke="var(--bg-elev)" stroke-width="1.1"/>
+        <text x="${px.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="7" fill="var(--text)">${rotulo}</text>
+      `;
+    });
+
+    const estiloSvg = detalhada
+      ? `width:${W}px; max-width:none;`
+      : `width:100%; max-width:100%;`;
+
+    const svg = `
+      <svg viewBox="0 0 ${W} ${H}" ${detalhada ? `width="${W}" height="${H}"` : ""} xmlns="http://www.w3.org/2000/svg" class="grafico-svg" style="${estiloSvg}">
+        ${grade}
+        ${ticksDia}
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+plotH}" stroke="var(--line-off)" stroke-width="1.2"/>
+        <line x1="${padL}" y1="${padT+plotH}" x2="${padL+plotW}" y2="${padT+plotH}" stroke="var(--line-off)" stroke-width="1.2"/>
+
+        <line x1="${padL}" y1="${yLimite.toFixed(1)}" x2="${padL+plotW}" y2="${yLimite.toFixed(1)}" stroke="var(--gasto)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="${padL+plotW}" y="${(yLimite-4).toFixed(1)}" text-anchor="end" font-size="8.5" fill="var(--gasto)">Limite ${formatarMoeda(limite)}</text>
+
+        <line x1="${xHoje.toFixed(1)}" y1="${padT}" x2="${xHoje.toFixed(1)}" y2="${padT+plotH}" stroke="var(--ganho)" stroke-width="1" stroke-dasharray="2 2" opacity="0.55"/>
+
+        <path d="M ${caminho}" fill="none" stroke="var(--ganho)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+
+        ${marcadores}
+
+        <circle cx="${xHoje.toFixed(1)}" cy="${yHoje.toFixed(1)}" r="3.6" fill="var(--ganho)" stroke="var(--bg-elev)" stroke-width="1.6"/>
+        <text x="${xHoje.toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="8.5" fill="var(--ganho)">Hoje (${diaHoje})</text>
+      </svg>
+    `;
+
+    return { svg, pctMes, pctGasto };
+  }
+
+  function renderGraficoCategoria(idGrafico, idPctMes, idPctGasto, categoriaContas, saldoAtual, chaveModo){
+    const container = document.getElementById(idGrafico);
+    if(!container) return;
+    const modo = modoGrafico[chaveModo] || "geral";
+    const { svg, pctMes, pctGasto } = construirGraficoSVG(categoriaContas, saldoAtual, modo);
+    container.innerHTML = svg;
+    container.scrollLeft = 0;
+    const pctMesEl = document.getElementById(idPctMes);
+    const pctGastoEl = document.getElementById(idPctGasto);
+    if(pctMesEl) pctMesEl.textContent = `Mês ${pctMes}%`;
+    if(pctGastoEl) pctGastoEl.textContent = `Gasto ${pctGasto}%`;
+  }
+
+  function renderGraficos(){
+    const dinheiro = (state.saldos["Débito"]||0) + (state.saldos["Nubank"]||0);
+    renderGraficoCategoria("graficoDinheiro", "pctMesDinheiro", "pctGastoDinheiro", ["Débito","Nubank"], dinheiro, "dinheiro");
+    renderGraficoCategoria("graficoRefeicao", "pctMesRefeicao", "pctGastoRefeicao", ["Refeição"], state.saldos["Refeição"]||0, "refeicao");
+    renderGraficoCategoria("graficoAlimentacao", "pctMesAlimentacao", "pctGastoAlimentacao", ["Alimentação"], state.saldos["Alimentação"]||0, "alimentacao");
+  }
+
+  document.querySelectorAll(".grafico-modo-toggle").forEach(wrap=>{
+    const cat = wrap.getAttribute("data-cat");
+    wrap.querySelectorAll(".grafico-modo-btn").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        wrap.querySelectorAll(".grafico-modo-btn").forEach(b=> b.classList.remove("ativo"));
+        btn.classList.add("ativo");
+        modoGrafico[cat] = btn.getAttribute("data-modo");
+        renderGraficos();
+      });
+    });
+  });
+
+  // Toggle gasto/ganho
+  let tipoAtual = "gasto";
+  const toggle = document.getElementById("toggle");
+  const btnGasto = document.getElementById("btnGasto");
+  const btnGanho = document.getElementById("btnGanho");
+  const btnRegistrar = document.getElementById("btnRegistrar");
+
+  function setTipo(t){
+    tipoAtual = t;
+    toggle.classList.toggle("ganho", t === "ganho");
+    btnGasto.classList.toggle("active", t === "gasto");
+    btnGanho.classList.toggle("active", t === "ganho");
+    btnRegistrar.classList.toggle("modo-gasto", t === "gasto");
+    btnRegistrar.textContent = t === "ganho" ? "Registrar ganho" : "Registrar gasto";
+  }
+  btnGasto.addEventListener("click", ()=> setTipo("gasto"));
+  btnGanho.addEventListener("click", ()=> setTipo("ganho"));
+
+  // Toggle de conta (ícones clicáveis)
+  let contaSelecionada = "Débito";
+  const contaToggle = document.getElementById("contaToggle");
+  function setConta(nome){
+    contaSelecionada = nome;
+    contaToggle.querySelectorAll(".conta-opcao").forEach(b=>{
+      b.classList.toggle("selecionada", b.getAttribute("data-conta") === nome);
+    });
+  }
+  contaToggle.querySelectorAll(".conta-opcao").forEach(b=>{
+    b.addEventListener("click", ()=> setConta(b.getAttribute("data-conta")));
+  });
+  setConta("Débito");
+
+  // Data padrao = hoje
+  document.getElementById("data").value = new Date().toISOString().slice(0,10);
+
+  document.getElementById("formLancamento").addEventListener("submit", function(e){
+    e.preventDefault();
+    const valor = parseFloat(document.getElementById("valor").value);
+    const data = document.getElementById("data").value;
+    const descricao = document.getElementById("descricao").value.trim();
+    const conta = contaSelecionada;
+
+    if(isNaN(valor) || valor <= 0 || !data || !descricao) return;
+
+    const lancamento = { id: Date.now(), valor: Math.abs(valor), data, descricao, conta, tipo: tipoAtual, emEspera: false };
+    state.lancamentos.push(lancamento);
+    aplicarEfeitoSaldo(lancamento, 1);
+
+    salvar();
+    renderTudo();
+
+    document.getElementById("valor").value = "";
+    document.getElementById("descricao").value = "";
+    document.getElementById("descricao").focus();
+
+    mostrarToast(tipoAtual === "ganho" ? "Ganho registrado" : "Gasto registrado");
+  });
+
+  document.getElementById("btnCopiar").addEventListener("click", async ()=>{
+    const texto = document.getElementById("textoExport").value;
+    if(!texto){ mostrarToast("Nada para copiar"); return; }
+    try{
+      await navigator.clipboard.writeText(texto);
+      mostrarToast("Copiado!");
+    }catch(e){
+      const el = document.getElementById("textoExport");
+      el.select();
+      document.execCommand("copy");
+      mostrarToast("Copiado!");
+    }
+  });
+
+  document.getElementById("btnExportarCSV").addEventListener("click", function(){
+    if(state.lancamentos.length === 0){ mostrarToast("Nada para exportar"); return; }
+    const ordenados = [...state.lancamentos].sort((a,b)=> a.data.localeCompare(b.data) || a.id - b.id);
+    let csv = "Valor;Data;Descrição;Conta\n";
+    ordenados.forEach(l=>{
+      // Para a planilha mãe: gasto = positivo, ganho = negativo (sinal invertido em relação ao app)
+      const valorAssinado = (l.tipo === "ganho" ? -l.valor : l.valor).toFixed(2).replace(".", ",");
+      const descEscapada = l.descricao.replace(/;/g, ",");
+      csv += `${valorAssinado};${formatarDataExibicao(l.data)};${descEscapada};${l.conta}\n`;
+    });
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `controle-financeiro-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    mostrarToast("CSV baixado");
+  });
+
+  document.getElementById("btnLimpar").addEventListener("click", function(){
+    if(!confirm("Isso vai apagar todos os lançamentos e zerar os saldos. Confirmar?")) return;
+    const saldos = {};
+    CONTAS.forEach(c => saldos[c.nome] = 0);
+    state = { saldos, lancamentos: [] };
+    salvar();
+    renderTudo();
+    mostrarToast("Tudo limpo");
+  });
+
+  renderTudo();
+
+  // Registro do Service Worker (permite uso 100% offline após a instalação)
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", ()=>{
+      navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+    });
+  }
+})();
+</script>
+</body>
+</html>
